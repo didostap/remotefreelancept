@@ -38,6 +38,12 @@
             IAS value and the IRS brackets.
           </p>
         </InfoButton>
+        <span
+          v-if="PROVISIONAL_IAS_YEARS.includes(store.currentTaxRankYear)"
+          class="text-xs text-neutral-500"
+          data-cy="provisional-year"
+          >estimate: the {{ store.currentTaxRankYear }} IAS isn't official yet</span
+        >
       </div>
       <div class="flex ml-3 md:ml-0 justify-start items-center mt-2 space-x-4">
         <p class="text-sm w-fit">Nr. of months to simulate your earnings</p>
@@ -113,8 +119,10 @@
           link="https://www.deco.proteste.pt/dinheiro/impostos/dicas/irs-jovem-como-funciona"
         >
           <p class="text-sm w-64 text-center">
-            You can get a discount on your IRS tax if you are under 35 years old and have
-            higher education. Click to see more.
+            You can get a partial IRS exemption if you are 35 or younger and in
+            your first 10 years of earning income, unless you are or were
+            under NHR or IFICI. Since 2025, no degree is needed. Click to see
+            more.
           </p>
         </InfoButton>
         <div v-if="store.benefitsOfYouthIrs" class="flex items-center gap-x-3">
@@ -165,7 +173,9 @@
           <p class="text-sm w-64 text-center">
             You get a 50% discount on your taxable income (IRS), on your first
             year of activity. This could be less than 12 months if you start
-            your activity after the month January. Click to see more.
+            your activity after the month January. It doesn't apply if you also
+            have a salary or pension that year, or closed a previous activity
+            less than 5 years ago. Click to see more.
           </p>
         </InfoButton>
       </div>
@@ -185,7 +195,8 @@
         >
           <p class="text-sm w-64 text-center">
             You get a 25% discount on your taxable income (IRS), on your second
-            year of activity. Click to see more.
+            year of activity, under the same conditions as the first year.
+            Click to see more.
           </p>
         </InfoButton>
       </div>
@@ -204,7 +215,9 @@
         >
           <p class="text-sm w-64 text-center">
             <b>NHR</b> (non-habitual residents) have a fixed IRS tax of
-            {{ rnhTax }}. click for more information.
+            {{ rnhTax * 100 }}% on eligible activities. It's closed to new
+            residents, but its successor, IFICI, has the same rate. Click for
+            more information.
           </p>
         </InfoButton>
       </div>
@@ -298,7 +311,7 @@ import { storeToRefs } from "pinia";
 
 import { asCurrency } from "@/utils.js";
 import { FrequencyChoices } from "@/typings";
-import { SUPPORTED_TAX_RANK_YEARS, useTaxesStore, YEAR_BUSINESS_DAYS } from "@/store";
+import { SUPPORTED_TAX_RANK_YEARS, useTaxesStore, YEAR_BUSINESS_DAYS, PROVISIONAL_IAS_YEARS } from "@/store";
 import { ArrowPathIcon } from "@heroicons/vue/24/outline";
 
 import Chart from "@/components/Chart.vue";

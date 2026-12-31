@@ -175,8 +175,16 @@ describe("Taxes Store", () => {
   describe("should calculate the correct specific deductions", () => {
     const taxesStore = useTaxesStore(createPinia());
 
-    it("when the income is below the specific deduction", () => {
-      expect(taxesStore.specificDeductions).toBe(4104);
+    it.each([
+      [2023, 4104],
+      [2024, 4350.24],
+      [2025, 4462.15],
+      [2026, 4587.09],
+      [2027, 4743.03],
+    ])("when the income is below the specific deduction in %i", (year, value) => {
+      taxesStore.setIncome(20_000);
+      taxesStore.setCurrentTaxRankYear(year);
+      expect(taxesStore.specificDeductions).toBe(value);
     });
 
     it("when the income is above the specific deduction", () => {
@@ -382,5 +390,79 @@ describe("Taxes Store", () => {
     expect(taxesStore.getTaxRanks[6].max).toEqual(46566);
     expect(taxesStore.getTaxRanks[7].max).toEqual(86634);
     expect(taxesStore.getTaxRanks[8].max).toBeFalsy();
+  });
+
+  describe("current tax rules", () => {
+    const store = useTaxesStore(createPinia());
+
+    beforeEach(() => {
+      store.setBenefitsOfYouthIrs(false);
+      store.setSsFirstYear(false);
+      store.setNrMonthsDisplay(12);
+      store.setIncomeFrequency(FrequencyChoices.Year);
+      store.setExpensesAuto();
+      store.setCurrentTaxRankYear(2026);
+      store.setIncome(50_000);
+    });
+
+    it.each(SUPPORTED_TAX_RANK_YEARS)(
+      "average rates of %i are consistent with the marginal rates",
+      (year) => {
+        let tax = 0;
+        store.taxRanks[year].slice(0, 8).forEach((rank) => {
+          tax += (rank.max - rank.min) * rank.normalTax;
+          expect(Math.abs(tax / rank.max - rank.averageTax)).toBeLessThan(1e-4);
+        });
+      },
+    );
+
+    it("deducts SS contributions above 10% of the gross income", () => {
+      expect(store.ssPay.year).toBeCloseTo(7490, 2);
+      expect(store.taxableIncome).toBeCloseTo(37_500 - 2_490, 2);
+      // 29397 x 20.136% + 5613 x 34.6%
+      expect(store.irsPay.year).toBeCloseTo(7861.48, 1);
+    });
+
+    it("doesn't change the yearly SS with the number of months", () => {
+      store.setNrMonthsDisplay(14);
+      expect(store.ssPay.year).toBeCloseTo(7490, 2);
+      expect(store.ssPay.month).toBeCloseTo(7490 / 14, 2);
+      store.setNrMonthsDisplay(10);
+      expect(store.ssPay.year).toBeCloseTo(7490, 2);
+      expect(store.netIncome.month * 10).toBeCloseTo(store.netIncome.year, 2);
+    });
+
+    it("applies the monthly SS cap when the income is earned in few months", () => {
+      store.setNrMonthsDisplay(3);
+      expect(store.ssPay.year).toBeCloseTo(3 * 0.214 * 12 * 537.13, 2);
+    });
+
+    it("uses the exempt income to set the Youth IRS tax rate", () => {
+      store.setBenefitsOfYouthIrs(true);
+      store.setYearOfYouthIrs(5);
+      const exempt = 25_000;
+      const taxable = 25_000 * 0.75 - 2_490;
+      expect(store.taxableIncome).toBeCloseTo(taxable, 2);
+      expect(store.rateIncome).toBeCloseTo(taxable + exempt, 2);
+      const fullTax = 29_397 * 0.20136 + (taxable + exempt - 29_397) * 0.346;
+      expect(store.irsPay.year).toBeCloseTo(
+        (fullTax * taxable) / (taxable + exempt),
+        2,
+      );
+    });
+
+    it("pays no IRS when the whole income is exempt", () => {
+      store.setBenefitsOfYouthIrs(true);
+      store.setYearOfYouthIrs(1);
+      store.setIncome(20_000);
+      expect(store.irsPay.year).toBe(0);
+    });
+
+    it("keeps automatic expenses in sync with the other fields", () => {
+      store.setSsFirstYear(true);
+      expect(store.expenses).toBeCloseTo(7_500 - 4_587.09, 2);
+      store.setCurrentTaxRankYear(2025);
+      expect(store.expenses).toBeCloseTo(7_500 - 4_462.15, 2);
+    });
   });
 });
