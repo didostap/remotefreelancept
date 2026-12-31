@@ -401,6 +401,17 @@ const useTaxesStore = defineStore({
       }
       return this.rateIncome - this.taxIncomeAvg;
     },
+    solidarityTax() {
+      // CIRS art. 68-A: 2.5% on the taxable income between 80 000 and 250 000
+      // euros and 5% above that. The NHR flat rate isn't affected.
+      if (this.rnh) {
+        return 0;
+      }
+      return (
+        Math.max(0, Math.min(this.taxableIncome, 250_000) - 80_000) * 0.025 +
+        Math.max(0, this.taxableIncome - 250_000) * 0.05
+      );
+    },
     irsPay() {
       if (this.taxRankAvg === undefined) {
         return {};
@@ -416,6 +427,7 @@ const useTaxesStore = defineStore({
           // only the non-exempt share of the income pays the resulting rate
           yearIRS *= this.taxableIncome / this.rateIncome;
         }
+        yearIRS += this.solidarityTax;
       }
 
       const monthIRS = Math.max(yearIRS / this.nrMonthsDisplay, 0);

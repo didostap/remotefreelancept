@@ -458,6 +458,18 @@ describe("Taxes Store", () => {
       expect(store.irsPay.year).toBe(0);
     });
 
+    it("adds the solidarity surcharge above 80 000 euros of taxable income", () => {
+      expect(store.solidarityTax).toBe(0);
+      store.setIncome(150_000);
+      expect(store.solidarityTax).toBeCloseTo(
+        (store.taxableIncome - 80_000) * 0.025,
+        2,
+      );
+      store.setRnh(true);
+      expect(store.solidarityTax).toBe(0);
+      store.setRnh(false);
+    });
+
     it("keeps automatic expenses in sync with the other fields", () => {
       store.setSsFirstYear(true);
       expect(store.expenses).toBeCloseTo(7_500 - 4_587.09, 2);

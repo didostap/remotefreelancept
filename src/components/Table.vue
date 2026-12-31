@@ -106,6 +106,12 @@
         <td class="grey lighten-4"></td>
         <td class="grey lighten-4"></td>
       </tr>
+      <tr v-if="solidarityTax > 0" class="border-t-2">
+        <td class="pl-2 py-3">Solidarity surcharge (included in IRS)</td>
+        <td class="whitespace-nowrap">{{ renderCellValue(solidarityTax) }}</td>
+        <td class="grey lighten-4"></td>
+        <td class="grey lighten-4"></td>
+      </tr>
       <tr class="bg-red-100">
         <td class="pl-2 py-3">IRS</td>
         <td class="whitespace-nowrap">
@@ -171,6 +177,7 @@ const {
   benefitsOfYouthIrs,
   ssExcessDeduction,
   rateIncome,
+  solidarityTax,
   rnh,
 } = storeToRefs(useTaxesStore());
 
