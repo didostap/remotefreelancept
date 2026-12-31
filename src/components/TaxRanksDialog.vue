@@ -26,8 +26,8 @@
 
         <!-- Modal body -->
         <div class="p-6 space-y-6">
-          Your taxable income (<span class="text-income whitespace-nowrap">{{
-            asCurrency(taxableIncome)
+          Your {{ benefitsOfYouthIrs ? "income, including the Youth IRS exempt part" : "taxable income" }} (<span class="text-income whitespace-nowrap">{{
+            asCurrency(rateIncome)
           }}</span
           >) is in level
           <span class="text-red-500">{{ taxRank.id }}</span>
@@ -80,7 +80,7 @@ import { computed } from "vue";
 import { storeToRefs } from "pinia";
 import { XMarkIcon } from "@heroicons/vue/24/outline";
 // store
-const { getTaxRanks, taxRank, taxableIncome } = storeToRefs(useTaxesStore());
+const { getTaxRanks, taxRank, rateIncome, benefitsOfYouthIrs } = storeToRefs(useTaxesStore());
 
 // taxRank
 const taxRankMinText = computed(() => {

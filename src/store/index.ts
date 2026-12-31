@@ -12,8 +12,10 @@ import { updateUrlQuery, clearUrlQuery } from "@/router";
 
 export const YEAR_BUSINESS_DAYS = 248;
 //export const MONTH_BUSINESS_DAYS = 22; // No longer used by this simulator, only year business days are taken into account
-export const SUPPORTED_TAX_RANK_YEARS = ([2023, 2024, 2025, 2026]).sort((a, b) => b - a);
-export const DEFAULT_TAX_RANK_YEAR: (typeof SUPPORTED_TAX_RANK_YEARS)[number] = 2025;
+export const SUPPORTED_TAX_RANK_YEARS = ([2023, 2024, 2025, 2026, 2027]).sort((a, b) => b - a);
+export const DEFAULT_TAX_RANK_YEAR: (typeof SUPPORTED_TAX_RANK_YEARS)[number] = 2026;
+// Years whose IAS has not been officially published yet (the value is an estimate)
+export const PROVISIONAL_IAS_YEARS: number[] = [2027];
 const SIMULATIONS_LOCAL_STORE_KEY = "net_income_simulations";
 
 interface TaxesState {
@@ -34,6 +36,7 @@ interface TaxesState {
   currentTaxRankYear: (typeof SUPPORTED_TAX_RANK_YEARS)[number];
   taxRanks: { [K in (typeof SUPPORTED_TAX_RANK_YEARS)[number]]: TaxRank[] };
   iasPerYear: { [K in (typeof SUPPORTED_TAX_RANK_YEARS)[number]]: number };
+  specificDeductionPerYear: { [K in (typeof SUPPORTED_TAX_RANK_YEARS)[number]]: number };
   youthIrs: { [K in (typeof SUPPORTED_TAX_RANK_YEARS)[number]]: YouthIrs };
   colors: Colors;
   rnh: boolean;
@@ -92,32 +95,46 @@ const useTaxesStore = defineStore({
         { id: 3, min: 11623, max: 16472, normalTax: 0.22, averageTax: 0.16482 },
         { id: 4, min: 16472, max: 21321, normalTax: 0.25, averageTax: 0.18419 },
         { id: 5, min: 21321, max: 27146, normalTax: 0.32, averageTax: 0.21334 },
-        { id: 6, min: 27146, max: 39791, normalTax: 0.35, averageTax: 0.25835 },
+        { id: 6, min: 27146, max: 39791, normalTax: 0.355, averageTax: 0.25835 },
         { id: 7, min: 39791, max: 43000, normalTax: 0.435, averageTax: 0.27154 },
         { id: 8, min: 43000, max: 80000, normalTax: 0.45, averageTax: 0.35408 },
         { id: 9, min: 80000, normalTax: 0.48, max: null, averageTax: null },
       ],
+      // Lei n.º 55-A/2025, of 22 July (retroactive to 1 January 2025)
       2025: [
-        { id: 1, min: 0, max: 8059, normalTax: 0.13, averageTax: 0.13 },
-        { id: 2, min: 8059, max: 12160, normalTax: 0.165, averageTax: 0.1418 },
-        { id: 3, min: 12160, max: 17233, normalTax: 0.22, averageTax: 0.16482 },
-        { id: 4, min: 17233, max: 22306, normalTax: 0.25, averageTax: 0.18419 },
-        { id: 5, min: 22306, max: 28400, normalTax: 0.32, averageTax: 0.21334 },
-        { id: 6, min: 28400, max: 41629, normalTax: 0.355, averageTax: 0.25835 },
-        { id: 7, min: 41629, max: 44987, normalTax: 0.435, averageTax: 0.27154 },
-        { id: 8, min: 44987, max: 83696, normalTax: 0.45, averageTax: 0.35408 },
+        { id: 1, min: 0, max: 8059, normalTax: 0.125, averageTax: 0.125 },
+        { id: 2, min: 8059, max: 12160, normalTax: 0.16, averageTax: 0.1368 },
+        { id: 3, min: 12160, max: 17233, normalTax: 0.215, averageTax: 0.15982 },
+        { id: 4, min: 17233, max: 22306, normalTax: 0.244, averageTax: 0.17897 },
+        { id: 5, min: 22306, max: 28400, normalTax: 0.314, averageTax: 0.20794 },
+        { id: 6, min: 28400, max: 41629, normalTax: 0.349, averageTax: 0.25277 },
+        { id: 7, min: 41629, max: 44987, normalTax: 0.431, averageTax: 0.26607 },
+        { id: 8, min: 44987, max: 83696, normalTax: 0.446, averageTax: 0.34929 },
         { id: 9, min: 83696, normalTax: 0.48, max: null, averageTax: null },
       ],
+      // Decreto-Lei n.º 212/2026, of 4 November (retroactive to 1 January 2026)
       2026: [
-        { id: 1, min: 0, max: 8342, normalTax: 0.125, averageTax: 0.125 },
-        { id: 2, min: 8342, max: 12587, normalTax: 0.157, averageTax: 0.13579 },
-        { id: 3, min: 12587, max: 17838, normalTax: 0.212, averageTax: 0.15823 },
-        { id: 4, min: 17838, max: 23089, normalTax: 0.241, averageTax: 0.17705 },
-        { id: 5, min: 23089, max: 29397, normalTax: 0.311, averageTax: 0.20579 },
-        { id: 6, min: 29397, max: 43090, normalTax: 0.349, averageTax: 0.2513 },
-        { id: 7, min: 43090, max: 46566, normalTax: 0.431, averageTax: 0.26472 },
-        { id: 8, min: 46566, max: 86634, normalTax: 0.446, averageTax: 0.34856 },
+        { id: 1, min: 0, max: 8342, normalTax: 0.122, averageTax: 0.122 },
+        { id: 2, min: 8342, max: 12587, normalTax: 0.152, averageTax: 0.13212 },
+        { id: 3, min: 12587, max: 17838, normalTax: 0.207, averageTax: 0.15416 },
+        { id: 4, min: 17838, max: 23089, normalTax: 0.236, averageTax: 0.17277 },
+        { id: 5, min: 23089, max: 29397, normalTax: 0.306, averageTax: 0.20136 },
+        { id: 6, min: 29397, max: 43090, normalTax: 0.346, averageTax: 0.24732 },
+        { id: 7, min: 43090, max: 46566, normalTax: 0.431, averageTax: 0.26103 },
+        { id: 8, min: 46566, max: 86634, normalTax: 0.446, averageTax: 0.34658 },
         { id: 9, min: 86634, normalTax: 0.48, max: null, averageTax: null },
+      ],
+      // Orçamento do Estado 2027: limits +3.88%, same rates as 2026
+      2027: [
+        { id: 1, min: 0, max: 8666, normalTax: 0.122, averageTax: 0.122 },
+        { id: 2, min: 8666, max: 13075, normalTax: 0.152, averageTax: 0.13212 },
+        { id: 3, min: 13075, max: 18530, normalTax: 0.207, averageTax: 0.15416 },
+        { id: 4, min: 18530, max: 23985, normalTax: 0.236, averageTax: 0.17277 },
+        { id: 5, min: 23985, max: 30538, normalTax: 0.306, averageTax: 0.20136 },
+        { id: 6, min: 30538, max: 44762, normalTax: 0.346, averageTax: 0.24732 },
+        { id: 7, min: 44762, max: 48373, normalTax: 0.431, averageTax: 0.26104 },
+        { id: 8, min: 48373, max: 89995, normalTax: 0.446, averageTax: 0.34658 },
+        { id: 9, min: 89995, normalTax: 0.48, max: null, averageTax: null },
       ],
     },
     iasPerYear: {
@@ -125,6 +142,15 @@ const useTaxesStore = defineStore({
       2024: 509.26,
       2025: 522.50,
       2026: 537.13,
+      2027: 555.39, // estimate based on INE data, pending the official "portaria"
+    },
+    // CIRS art. 25 n.1 a): 4104€ until 2023, 8.54 x IAS from 2025 onwards
+    specificDeductionPerYear: {
+      2023: 4104,
+      2024: 4350.24,
+      2025: 4462.15,
+      2026: 4587.09,
+      2027: 4743.03, // 8.54 x estimated IAS
     },
     rnh: false,
     rnhTax: 0.2,
@@ -164,6 +190,18 @@ const useTaxesStore = defineStore({
         10: { maxDiscountPercentage: 0.25, maxDiscountIasMultiplier: 55 },
       },
       2026: {
+        1: { maxDiscountPercentage: 1, maxDiscountIasMultiplier: 55 },
+        2: { maxDiscountPercentage: 0.75, maxDiscountIasMultiplier: 55 },
+        3: { maxDiscountPercentage: 0.75, maxDiscountIasMultiplier: 55 },
+        4: { maxDiscountPercentage: 0.75, maxDiscountIasMultiplier: 55 },
+        5: { maxDiscountPercentage: 0.50, maxDiscountIasMultiplier: 55 },
+        6: { maxDiscountPercentage: 0.50, maxDiscountIasMultiplier: 55 },
+        7: { maxDiscountPercentage: 0.50, maxDiscountIasMultiplier: 55 },
+        8: { maxDiscountPercentage: 0.25, maxDiscountIasMultiplier: 55 },
+        9: { maxDiscountPercentage: 0.25, maxDiscountIasMultiplier: 55 },
+        10: { maxDiscountPercentage: 0.25, maxDiscountIasMultiplier: 55 },
+      },
+      2027: {
         1: { maxDiscountPercentage: 1, maxDiscountIasMultiplier: 55 },
         2: { maxDiscountPercentage: 0.75, maxDiscountIasMultiplier: 55 },
         3: { maxDiscountPercentage: 0.75, maxDiscountIasMultiplier: 55 },
@@ -223,24 +261,40 @@ const useTaxesStore = defineStore({
       }
       // We first calculate 70% of the gross income, with the discount applied,
       // then we compare it to the maximum SS income, and we take the minimum
+      // The income is spread over the months it was earned in (at most 12: with
+      // 13 or 14 "salaries", SS is still due over the 12 months of the year).
+      const contributionMonths = Math.min(this.nrMonthsDisplay, 12);
+      const monthGrossIncome =
+        this.nrMonthsDisplay <= 12
+          ? this.grossIncome.month
+          : this.grossIncome.year / 12;
       const monthSS =
         this.ssTax *
         Math.min(
           this.maxSsIncome,
-          this.grossIncome.month * 0.7 * (1 + this.ssDiscount),
+          monthGrossIncome * 0.7 * (1 + this.ssDiscount),
         );
-      const yearSSPay = Math.max(12 * monthSS, 20 * 12);
+      const yearSSPay = Math.max(contributionMonths * monthSS, 20 * 12);
       return {
         year: yearSSPay,
-        month: Math.max(monthSS, 20),
+        month:
+          this.nrMonthsDisplay === 12
+            ? Math.max(monthSS, 20)
+            : yearSSPay / this.nrMonthsDisplay,
         day: yearSSPay / (YEAR_BUSINESS_DAYS - this.nrDaysOff),
       };
     },
     specificDeductions() {
       return Math.max(
-        4104,
+        this.specificDeductionPerYear[this.currentTaxRankYear],
         Math.min(this.ssPay.year, 0.1 * this.grossIncome.year),
       );
+    },
+
+    ssExcessDeduction() {
+      // CIRS art. 31 n.2: mandatory SS contributions above 10% of the gross
+      // income are deducted from the taxable income
+      return Math.max(0, this.ssPay.year - 0.1 * this.grossIncome.year);
     },
 
     maxExpenses() {
@@ -265,11 +319,18 @@ const useTaxesStore = defineStore({
           ? this.expensesNeeded - this.expenses
           : 0;
 
-      return (
+      return Math.max(
+        0,
         (grossIncome - this.youthIrsDiscount) *
           (this.firstYear ? 0.375 : this.secondYear ? 0.5625 : 0.75) +
-        expensesMissing
+          expensesMissing -
+          this.ssExcessDeduction,
       );
+    },
+    rateIncome() {
+      // CIRS art. 12-B n.4: the income exempt by Youth IRS isn't taxed, but it
+      // still counts (by its gross value) to determine the tax rate
+      return this.taxableIncome + this.youthIrsDiscount;
     },
     youthIrsDiscount() {
       if (!this.benefitsOfYouthIrs) {
@@ -291,8 +352,8 @@ const useTaxesStore = defineStore({
         (taxRank: TaxRank, index: number) => {
           const isLastRank =
             index === this.taxRanks[this.currentTaxRankYear].length - 1;
-          const isBiggerThanMin = taxRank.min <= this.taxableIncome;
-          const isSmallerThanMax = taxRank.max >= this.taxableIncome;
+          const isBiggerThanMin = taxRank.min <= this.rateIncome;
+          const isSmallerThanMax = taxRank.max >= this.rateIncome;
 
           if (isLastRank && isBiggerThanMin) {
             return taxRank;
@@ -327,7 +388,7 @@ const useTaxesStore = defineStore({
         return null;
       }
       if (this.taxRank.id <= 1) {
-        return this.taxableIncome;
+        return this.rateIncome;
       }
       return this.taxRankAvg.max;
     },
@@ -338,7 +399,7 @@ const useTaxesStore = defineStore({
       if (this.taxRank.id <= 1) {
         return 0;
       }
-      return this.taxableIncome - this.taxIncomeAvg;
+      return this.rateIncome - this.taxIncomeAvg;
     },
     irsPay() {
       if (this.taxRankAvg === undefined) {
@@ -351,6 +412,10 @@ const useTaxesStore = defineStore({
         yearIRS =
           this.taxIncomeAvg * this.taxRankAvg.averageTax +
           this.taxIncomeNormal * this.taxRank.normalTax;
+        if (this.youthIrsDiscount > 0 && this.rateIncome > 0) {
+          // only the non-exempt share of the income pays the resulting rate
+          yearIRS *= this.taxableIncome / this.rateIncome;
+        }
       }
 
       const monthIRS = Math.max(yearIRS / this.nrMonthsDisplay, 0);
@@ -406,18 +471,25 @@ const useTaxesStore = defineStore({
         this.income = null;
       } else {
         this.income = value ? value : 0;
-        if (this.expensesAuto) {
-          this.setExpenses(this.expensesNeeded);
-        }
       }
+      this.syncAutoExpenses();
       updateUrlQuery({ income: this.income });
+    },
+    syncAutoExpenses() {
+      // In auto mode the expenses always match the needed amount. They aren't
+      // added to the URL, otherwise they'd be loaded back as a manual value.
+      if (this.expensesAuto && this.income !== null) {
+        this.expenses = this.expensesNeeded;
+      }
     },
     setSsDiscount(value: number) {
       this.ssDiscount = value;
+      this.syncAutoExpenses();
       updateUrlQuery({ ssDiscount: this.ssDiscount });
     },
     setIncomeFrequency(frequency: FrequencyChoices) {
       this.incomeFrequency = frequency;
+      this.syncAutoExpenses();
       updateUrlQuery({ incomeFrequency: this.incomeFrequency });
     },
     setDisplayFrequency(frequency: FrequencyChoices) {
@@ -426,16 +498,19 @@ const useTaxesStore = defineStore({
     },
     setNrMonthsDisplay(nrMonthsDisplay: number) {
       this.nrMonthsDisplay = nrMonthsDisplay;
+      this.syncAutoExpenses();
       updateUrlQuery({ nrMonthsDisplay: this.nrMonthsDisplay });
     },
     setNrDaysOff(nrDaysOff: number) {
       this.nrDaysOff = nrDaysOff;
+      this.syncAutoExpenses();
       updateUrlQuery({ nrDaysOff: this.nrDaysOff });
     },
     setCurrentTaxRankYear(
       taxRankYear: (typeof SUPPORTED_TAX_RANK_YEARS)[number],
     ) {
       this.currentTaxRankYear = taxRankYear;
+      this.syncAutoExpenses();
       updateUrlQuery({ currentTaxRankYear: this.currentTaxRankYear });
     },
     setExpenses(value: number) {
@@ -459,6 +534,7 @@ const useTaxesStore = defineStore({
     },
     setSsFirstYear(value: boolean) {
       this.ssFirstYear = value;
+      this.syncAutoExpenses();
       updateUrlQuery({ ssFirstYear: this.ssFirstYear });
     },
     setBenefitsOfYouthIrs(value: boolean) {
